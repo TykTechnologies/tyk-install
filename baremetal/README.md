@@ -59,8 +59,8 @@ file still contains inline comments. Never copy `confs/*.env` to `/etc/default/`
 | --- | --- |
 | OS | RHEL / Rocky / Alma 8+, or Ubuntu / Debian. systemd required. |
 | Redis | required by the Gateway and MDCB. Not installed by these scripts. |
-| PostgreSQL | required by the Dashboard, Pump, MDCB and Developer Portal. Not installed by these scripts. |
-| Licences | `TYK_LICENSE_KEY` (Dashboard), `TYK_MDCB_LICENSE` (MDCB), `TYK_PORTAL_LICENSE` (Developer Portal). The Gateway, Pump and Tyk Sync need none. |
+| PostgreSQL | required by the Dashboard, Pump, MDCB, Developer Portal and AI Studio. Not installed by these scripts. |
+| Licences | `TYK_LICENSE_KEY` (Dashboard), `TYK_MDCB_LICENSE` (MDCB), `TYK_PORTAL_LICENSE` (Developer Portal), `TYK_AI_LICENSE` (AI Studio Enterprise and its Edge Gateway, a licence issued for AI Studio 2.3). The Gateway, Pump, Tyk Sync and AI Studio Community, with its Edge Gateway, need none. |
 
 Packages come from Tyk's own repositories on [packagecloud.io](https://packagecloud.io/tyk), one
 per component:
@@ -73,6 +73,10 @@ per component:
 | `mdcb` | `tyk/tyk-mdcb-stable` | `tyk-sink` | `tyk-sink` | `mdcb.env` | 9091 (RPC), 8181 (`/health`) |
 | `portal` | `tyk/portal` | `portal` | `portal` | `portal.env` | 3001 |
 | `sync` | `tyk/tyk-sync` | `tyk-sync` | none: a command-line tool in `/opt/tyk-sync` | - | - |
+| `ai-studio` | `tyk/tyk-ai-studio` | `tyk-ai-studio` | `tyk-ai-studio` | `ai-studio.env` | 4000 (UI and API), 9090 (AI Gateway), 50051 (Edge Gateway gRPC) |
+| `ai-studio-ee` | `tyk/tyk-ee-unstable` | `tyk-ai-studio-ee` | `tyk-ai-studio` | `ai-studio.env` | as `ai-studio` |
+| `edge-gateway` | `tyk/tyk-ai-microgateway` | `tyk-microgateway` | `tyk-microgateway` | `edge-gateway.env` | 9091 |
+| `edge-gateway-ee` | `tyk/tyk-ee-unstable` | `tyk-microgateway-ee` | `tyk-microgateway` | `edge-gateway.env` | 9091 |
 
 Each config is written to `/etc/default/<service>`, which the packaged unit reads. The ports in the
 table are the ones the `confs/` files set, chosen so every component can share one host.
@@ -84,11 +88,24 @@ table are the ones the `confs/` files set, chosen so every component can share o
 - **Single sign-on** uses the Identity Broker built into the Dashboard and the Developer Portal
   (`TYK_DB_TIB_ENABLED` and `PORTAL_TIB_ENABLED` in their configs), so it has no package of its own
   here ([Tyk Identity Broker](https://tyk.io/docs/tyk-identity-broker/)).
-- **AI Studio** is not installed here yet: this repository runs AI Studio 2.3, which is not
-  published as packages. Use [`../docker/ai-studio/`](../docker/ai-studio/) or
-  [`../kubernetes/helm-ai-studio/`](../kubernetes/helm-ai-studio/).
+- **AI Studio** installs as `ai-studio` (Community) or `ai-studio-ee` (Enterprise), and its Edge
+  Gateway as `edge-gateway` or `edge-gateway-ee`, never both editions on one host: the Community
+  and Enterprise packages install the same files and service. The Enterprise packages come from
+  Tyk's repository named `tyk-ee-unstable`; the AI Studio 2.3 releases are published there.
+  `confs/edge-gateway.env` points at an AI Studio on the same host; on another host set
+  `CONTROL_ENDPOINT` to AI Studio's gRPC address and give each Edge Gateway its own `EDGE_ID`.
+  Started together, the Edge Gateway's first attempt can fail because AI Studio is not up yet;
+  systemd restarts it after five seconds and it connects then.
+- **AI Studio's ports** differ from the package defaults (8080 for both AI Studio and the Edge
+  Gateway), which clash with the Gateway. Usage telemetry is off, as it is by default from 2.3
+  ([Telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
 
 Licences, which the configs read as `${VAR}`, come from `--env-file`. `install.sh` stops if one is missing.
+AI Studio also reads its secrets from there: `TYK_AI_SECRET_KEY` (`openssl rand -hex 32`; never
+change it after the first start), `MICROGATEWAY_ENCRYPTION_KEY` (`openssl rand -hex 16`, exactly 32
+characters), `CSRF_KEY` (`openssl rand -hex 32`) and `GRPC_AUTH_TOKEN` (`openssl rand -hex 16`),
+and the Edge Gateway reuses the last two. Create its database first, for example
+`CREATE DATABASE tyk_ai_studio OWNER tykuser;`.
 
 ## Install
 
@@ -110,10 +127,12 @@ The other components install the same way, alone or together:
 sudo ./install.sh --components gateway,dashboard,pump,mdcb --env-file /root/tyk-licences.env
 sudo ./install.sh --components portal --env-file /root/tyk-licences.env
 sudo ./install.sh --components sync
+sudo ./install.sh --components ai-studio,edge-gateway --env-file /root/tyk-ai.env        # Community
+sudo ./install.sh --components ai-studio-ee,edge-gateway-ee --env-file /root/tyk-ai.env  # Enterprise
 ```
 
 `--version` applies to every component in one run, and components have their own version numbers
-(Pump, MDCB, Portal and Sync do not follow the Gateway), so pin one component per run.
+(Pump, MDCB, Portal, Sync and AI Studio do not follow the Gateway), so pin one component per run.
 
 To pin a version rather than taking the repository's latest:
 
