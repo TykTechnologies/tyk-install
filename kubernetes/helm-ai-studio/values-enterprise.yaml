@@ -6,9 +6,9 @@
 midsommar:
   image:
     repository: tykio/tyk-ai-studio-ent
-    tag: v2.3.0-rc6
+    tag: v2.3.0
 
 microgateway:
   image:
     repository: tykio/tyk-microgateway-ent
-    tag: v2.3.0-rc6
+    tag: v2.3.0

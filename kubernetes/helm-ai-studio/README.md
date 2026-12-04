@@ -189,10 +189,10 @@ applies its own setting, so keep the two lists the same. An administrator can in
 
 ## Usage Telemetry
 
-AI Studio sends anonymised usage statistics to Tyk by default. To stop it, add
-`--set extraEnv[0].name=TELEMETRY_ENABLED --set-string extraEnv[0].value=false` to the install
-command, and on Enterprise also `LICENSE_DISABLE_TELEMETRY=true` the same way as `extraEnv[1]`
-([Telemetry and privacy](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
+Telemetry is off by default, so AI Studio sends nothing to Tyk. To send anonymised usage
+statistics, add `--set config.telemetryEnabled=true` to the install command; on Enterprise,
+`--set config.licenseTelemetryEnabled=true` also sends license usage reports
+([Telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
 
 ---
 
@@ -372,10 +372,10 @@ Before you upgrade:
 - **Vendor keys are no longer read from the environment** (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`
   and others). Set the key on each LLM, embedder and data source.
 - **Plugins no longer inherit the pod environment.** List the variables a plugin needs in
-  `PLUGIN_ENV_PASSTHROUGH`. Upgrade the marketplace plugins to their 2.3 releases (the
-  changelog's "Plugin releases" table). If the Marketplace page still offers an older version,
-  add the plugin by its OCI reference, for example
-  `oci://docker.tyk.io/studio-plugins/llm-cache:1.3.1`.
+  `PLUGIN_ENV_PASSTHROUGH`. Upgrade the marketplace plugins to their 2.3 releases from the
+  Marketplace page; releases that need 2.3 list it as their minimum version.
+- **Usage telemetry is off after the upgrade.** 2.2 sent usage statistics by default; 2.3 sends
+  nothing unless telemetry is turned on (see "Usage Telemetry").
 - **Back up the database.** The first 2.3 start encrypts LLM keys and App keys with
   `TYK_AI_SECRET_KEY`. A 2.2 AI Studio started on that database afterwards refuses every App key,
   so stop every 2.2 replica before the first 2.3 replica starts. With one replica the `Recreate`
@@ -395,7 +395,7 @@ Behavior changes in 2.3 to check:
 - **The Edge Gateway answers `404` on `/api/v1`.** Configure edges from AI Studio.
 - **API keys are shown in full only when issued.** Roll a key to see a new one.
 
-See the [2.3.0 changelog](https://github.com/TykTechnologies/ai-studio/blob/v2.3.0-rc6/CHANGELOG-v2.3.0.md#upgrade-notes) for the full list.
+See the [2.3.0 changelog](https://github.com/TykTechnologies/ai-studio/blob/v2.3.0/CHANGELOG-v2.3.0.md#upgrade-notes) for the full list.
 
 ### Upgrading from 2.1 to 2.2
 
