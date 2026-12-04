@@ -3,6 +3,7 @@
 #
 #   sudo ./install.sh --components gateway,dashboard,pump
 #   sudo ./install.sh --components mdcb,portal,sync
+#   sudo ./install.sh --components ai-studio,edge-gateway --env-file /root/tyk.env
 #   ./install.sh --dry-run --components gateway        # prints the plan, changes nothing
 #
 # Idempotent: re-running installs nothing new and rewrites the same drop-ins.
@@ -26,28 +27,55 @@ RPM_KEY=
 # Lookups are case statements rather than associative arrays so this runs on
 # bash 3.2, which is what macOS ships -- --dry-run is meant to be reviewable
 # from any host, not only from the Linux box being installed.
-COMPONENT_LIST="gateway dashboard pump mdcb portal sync"
+COMPONENT_LIST="gateway dashboard pump mdcb portal sync ai-studio ai-studio-ee edge-gateway edge-gateway-ee"
 known()   { case " $COMPONENT_LIST " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # packagecloud repository, package, and systemd service per component. Most are
 # tyk-<component>; MDCB ships as tyk-sink from tyk-mdcb-stable, the Developer
 # Portal as portal, and Tyk Sync is a command-line tool with no service.
+# AI Studio Community is tyk-ai-studio from tyk-ai-studio, and its Edge Gateway
+# tyk-microgateway from tyk-ai-microgateway. The Enterprise AI Studio
+# (tyk-ai-studio-ee) and Edge Gateway (tyk-microgateway-ee) come from
+# tyk-ee-unstable; that is the repository's name, the 2.3.0 packages there are
+# the release builds. Both Edge Gateway packages run as service tyk-microgateway.
 repo_of() {
-  case "$1" in mdcb) printf 'tyk-mdcb-stable' ;; portal) printf 'portal' ;; *) printf 'tyk-%s' "$1" ;; esac
+  case "$1" in
+    mdcb) printf 'tyk-mdcb-stable' ;;
+    portal) printf 'portal' ;;
+    ai-studio-ee|edge-gateway-ee) printf 'tyk-ee-unstable' ;;
+    edge-gateway) printf 'tyk-ai-microgateway' ;;
+    *) printf 'tyk-%s' "$1" ;;
+  esac
 }
 pkg_of() {
-  case "$1" in mdcb) printf 'tyk-sink' ;; portal) printf 'portal' ;; *) printf 'tyk-%s' "$1" ;; esac
+  case "$1" in
+    mdcb) printf 'tyk-sink' ;;
+    portal) printf 'portal' ;;
+    edge-gateway) printf 'tyk-microgateway' ;;
+    edge-gateway-ee) printf 'tyk-microgateway-ee' ;;
+    *) printf 'tyk-%s' "$1" ;;
+  esac
 }
 svc_of() {
-  case "$1" in sync) printf '' ;; *) pkg_of "$1" ;; esac
+  case "$1" in
+    sync) printf '' ;;
+    ai-studio|ai-studio-ee) printf 'tyk-ai-studio' ;;
+    edge-gateway|edge-gateway-ee) printf 'tyk-microgateway' ;;
+    *) pkg_of "$1" ;;
+  esac
 }
-env_of()  { printf '%s.env' "$1"; }
-conf_of() { printf '/opt/%s' "$(pkg_of "$1")"; }
+env_of() {
+  case "$1" in ai-studio-ee) printf 'ai-studio.env' ;; edge-gateway-ee) printf 'edge-gateway.env' ;; *) printf '%s.env' "$1" ;; esac
+}
+conf_of() {
+  case "$1" in ai-studio|ai-studio-ee) printf '/opt/tyk-ai-studio' ;; edge-gateway|edge-gateway-ee) printf '/opt/tyk-microgateway' ;; *) printf '/opt/%s' "$(pkg_of "$1")" ;; esac
+}
 # The licence variable a component's confs/<component>.env expands, if any.
 licence_of() {
   case "$1" in
     dashboard) printf 'TYK_LICENSE_KEY' ;;
     mdcb)      printf 'TYK_MDCB_LICENSE' ;;
     portal)    printf 'TYK_PORTAL_LICENSE' ;;
+    ai-studio-ee|edge-gateway-ee) printf 'TYK_AI_LICENSE' ;;
     *)         printf '' ;;
   esac
 }
@@ -56,11 +84,15 @@ usage() {
   cat <<'EOF'
 Usage: sudo ./install.sh [--components gateway,dashboard,pump] [options]
 
-  --components  Comma-separated: gateway, dashboard, pump, mdcb, portal, sync.
-                Default: gateway.
+  --components  Comma-separated: gateway, dashboard, pump, mdcb, portal, sync,
+                ai-studio and edge-gateway (Community), ai-studio-ee and
+                edge-gateway-ee (Enterprise). Default: gateway.
   --version     Pin a package version, e.g. 5.16.3. Default: the repo's latest.
-  --env-file    File holding licence variables (TYK_LICENSE_KEY, ...). Values are
-                never printed. Without this, the environment is used.
+                Applies to every component listed, so install components with
+                different version lines (AI Studio is 2.x) in separate runs.
+  --env-file    File holding licence and secret variables (TYK_LICENSE_KEY,
+                TYK_AI_SECRET_KEY, ...). Values are never printed. Without this,
+                the environment is used.
   --os/--dist   Override the upstream distribution used for the package repo, e.g.
                 --os ubuntu --dist noble, or --os el --dist 9. Needed when your
                 release is newer than Tyk's published builds (packagecloud returns
@@ -79,8 +111,8 @@ Usage: sudo ./install.sh [--components gateway,dashboard,pump] [options]
   -h, --help    This message.
 
 Redis is required for the gateway and MDCB; PostgreSQL for
-the dashboard, pump, MDCB and portal. This script does NOT install or
-configure either - point confs/<component>.env at yours.
+the dashboard, pump, MDCB, portal and AI Studio. This script does NOT install
+or configure either - point confs/<component>.env at yours.
 EOF
 }
 
@@ -109,6 +141,15 @@ run()  {
 IFS=',' read -r -a SELECTED <<< "$COMPONENTS"
 for c in "${SELECTED[@]}"; do
   known "$c" || { printf 'Unknown component: %s\n' "$c" >&2; exit 2; }
+done
+# The Community and Enterprise packages of AI Studio, and of the Edge Gateway,
+# install the same files and service, so a host runs one of each pair.
+picked() { printf '%s\n' "${SELECTED[@]}" | grep -qx "$1"; }
+for pair in ai-studio:ai-studio-ee edge-gateway:edge-gateway-ee; do
+  if picked "${pair%%:*}" && picked "${pair##*:}"; then
+    printf 'Choose %s (Community) or %s (Enterprise), not both.\n' "${pair%%:*}" "${pair##*:}" >&2
+    exit 2
+  fi
 done
 
 # ---------------------------------------------------------------- platform
@@ -464,6 +505,20 @@ for c in "${SELECTED[@]}"; do
     chmod 0640 "$dst"
   fi
 
+  # One confs/ai-studio.env serves both editions, so the Enterprise licence is
+  # added here rather than written as ${TYK_AI_LICENSE} in a shared file.
+  lic=$(licence_of "$c")
+  if [[ "$lic" == TYK_AI_LICENSE ]]; then
+    if [[ -z "${TYK_AI_LICENSE:-}" ]]; then
+      printf '\n%s needs TYK_AI_LICENSE (an AI Studio 2.3 licence). Supply it with --env-file.\n' "$c" >&2
+      [[ "$DRY_RUN" == true ]] || { rm -f "$dst"; exit 1; }
+    elif [[ "$DRY_RUN" == true ]]; then
+      log "would add TYK_AI_LICENSE to $dst (value not shown)"
+    else
+      printf 'TYK_AI_LICENSE=%s\n' "$TYK_AI_LICENSE" >> "$dst"
+    fi
+  fi
+
   # confs/gateway.env mirrors the self-managed Docker config, which expects a
   # Dashboard. Installing the gateway WITHOUT the dashboard leaves it pointing at
   # a Dashboard that does not exist: /hello reports "warn" with dashboard "fail"
@@ -507,6 +562,11 @@ for c in "${SELECTED[@]}"; do
   svc=$(svc_of "$c")
   [[ -n "$svc" ]] || continue
   run systemctl enable "$svc"
+  # Some packages start their service on install, before the config above is
+  # written; a start that keeps failing on the packaged defaults (AI Studio
+  # Enterprise without a licence) trips systemd's start limit, and a restart
+  # is then refused. Clear that state first.
+  run systemctl reset-failed "$svc" 2>/dev/null || true
   run systemctl restart "$svc"
   # Never assert a state change that a dry run did not make -- this line gets
   # copied into reports as evidence.

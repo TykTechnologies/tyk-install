@@ -12,23 +12,34 @@ GATEWAY=http://localhost:8080
 DASHBOARD=http://localhost:3000
 MDCB=http://localhost:8181
 PORTAL=http://localhost:3001
+AI_STUDIO=http://localhost:4000
+EDGE_GATEWAY=http://localhost:9091
 ROUTE=
 
 # The systemd service per component, as install.sh installs it.
 svc_of() {
-  case "$1" in mdcb) printf 'tyk-sink' ;; portal) printf 'portal' ;; sync) printf '' ;; *) printf 'tyk-%s' "$1" ;; esac
+  case "$1" in
+    mdcb) printf 'tyk-sink' ;;
+    portal) printf 'portal' ;;
+    sync) printf '' ;;
+    ai-studio|ai-studio-ee) printf 'tyk-ai-studio' ;;
+    edge-gateway|edge-gateway-ee) printf 'tyk-microgateway' ;;
+    *) printf 'tyk-%s' "$1" ;;
+  esac
 }
 
 usage() {
   cat <<'EOF'
 Usage: ./verify.sh [--components gateway,dashboard,pump] [options]
 
-  --components  Comma-separated: gateway, dashboard, pump, mdcb, portal, sync.
-                Default: gateway.
+  --components  Comma-separated: gateway, dashboard, pump, mdcb, portal, sync,
+                ai-studio, ai-studio-ee, edge-gateway, edge-gateway-ee. Default: gateway.
   --gateway     Gateway base URL   (default http://localhost:8080)
   --dashboard   Dashboard base URL (default http://localhost:3000)
   --mdcb        MDCB health URL    (default http://localhost:8181)
   --portal      Portal base URL    (default http://localhost:3001)
+  --ai-studio   AI Studio base URL (default http://localhost:4000)
+  --edge-gateway Edge Gateway base URL (default http://localhost:9091)
   --route       Path proving a request reaches an upstream, e.g. /httpbin/get
 EOF
 }
@@ -40,6 +51,8 @@ while [[ $# -gt 0 ]]; do
     --dashboard)  DASHBOARD=${2:?}; shift 2 ;;
     --mdcb)       MDCB=${2:?}; shift 2 ;;
     --portal)     PORTAL=${2:?}; shift 2 ;;
+    --ai-studio)  AI_STUDIO=${2:?}; shift 2 ;;
+    --edge-gateway) EDGE_GATEWAY=${2:?}; shift 2 ;;
     --route)      ROUTE=${2:?}; shift 2 ;;
     -h|--help)    usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -142,7 +155,7 @@ check_postgres() {
     if pg_isready >/dev/null 2>&1; then
       pass "postgres accepting connections"
     else
-      fail "postgres not ready" "the dashboard, MDCB and portal store their data there"
+      fail "postgres not ready" "the dashboard, MDCB, portal and AI Studio store their data there"
     fi
   else
     skip "postgres" "pg_isready not installed; check your PostgreSQL host manually"
@@ -171,6 +184,8 @@ for c in "${SELECTED[@]}"; do
     dashboard) check_endpoint dashboard "$DASHBOARD"; check_postgres ;;
     mdcb)      check_200 mdcb "$MDCB/health"; check_redis; check_postgres ;;
     portal)    check_200 portal "$PORTAL/ready"; check_postgres ;;
+    ai-studio|ai-studio-ee) check_200 ai-studio "$AI_STUDIO/ready"; check_postgres ;;
+    edge-gateway|edge-gateway-ee) check_200 edge-gateway "$EDGE_GATEWAY/ready" ;;
     pump|sync) : ;;
   esac
 done
