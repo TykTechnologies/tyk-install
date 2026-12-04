@@ -12,7 +12,7 @@ fullnameOverride: tyk-ai-studio
 midsommar:
   image:
     repository: tykio/tyk-ai-studio # Enterprise: tykio/tyk-ai-studio-ent
-    tag: v2.3.0-rc6
+    tag: v2.3.0
   ingress:
     enabled: false
   service:
@@ -70,7 +70,7 @@ microgateway:
   enabled: true
   image:
     repository: tykio/tyk-microgateway # Enterprise: tykio/tyk-microgateway-ent
-    tag: v2.3.0-rc6
+    tag: v2.3.0
   service:
     type: ClusterIP
     port: 8080

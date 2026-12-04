@@ -235,10 +235,10 @@ cannot verify signatures: it logs a warning and loads OCI plugins unverified.
   `$ENV/NAME` resolves only when `NAME` is listed in `AI_STUDIO_ENV_REF_ALLOWLIST`. Prefer the
   secret store (`$SECRET/NAME`). Vendor keys such as `OPENAI_API_KEY` are not read from the
   environment: set them on each LLM, embedder and data source.
-- **Usage telemetry:** AI Studio sends anonymised usage statistics to Tyk by default. Set
-  `TELEMETRY_ENABLED=false` in `confs/studio.env` to stop it, and on Enterprise also
-  `LICENSE_DISABLE_TELEMETRY=true`
-  ([Telemetry and privacy](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
+- **Usage telemetry:** off by default, so AI Studio sends nothing to Tyk. To send anonymised
+  usage statistics, set `TELEMETRY_ENABLED=true` in `confs/studio.env`; on Enterprise,
+  `LICENSE_DISABLE_TELEMETRY=false` also sends license usage reports
+  ([Telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
 
 ### Internal Network Addresses
 
@@ -366,10 +366,10 @@ Before you upgrade:
 - **Vendor keys are no longer read from the environment** (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`
   and others). Set the key on each LLM, embedder and data source.
 - **Plugins no longer inherit the container environment.** List the variables a plugin needs in
-  `PLUGIN_ENV_PASSTHROUGH`. Upgrade the marketplace plugins to their 2.3 releases (the
-  changelog's "Plugin releases" table). If the Marketplace page still offers an older version,
-  add the plugin by its OCI reference, for example
-  `oci://docker.tyk.io/studio-plugins/llm-cache:1.3.1`.
+  `PLUGIN_ENV_PASSTHROUGH`. Upgrade the marketplace plugins to their 2.3 releases from the
+  Marketplace page; releases that need 2.3 list it as their minimum version.
+- **Usage telemetry is off after the upgrade.** 2.2 sent usage statistics by default; 2.3 sends
+  nothing unless telemetry is turned on (see "Optional Settings").
 - **Back up the database.** The first 2.3 start encrypts LLM keys and App keys with
   `TYK_AI_SECRET_KEY`. A 2.2 AI Studio started on that database afterwards refuses every App key.
   `docker compose up -d` stops the 2.2 container before the 2.3 one starts, as required.
@@ -385,7 +385,7 @@ Behavior changes in 2.3 to check:
 - **The Edge Gateway answers `404` on `/api/v1`.** Configure edges from AI Studio.
 - **API keys are shown in full only when issued.** Roll a key to see a new one.
 
-See the [2.3.0 changelog](https://github.com/TykTechnologies/ai-studio/blob/v2.3.0-rc6/CHANGELOG-v2.3.0.md#upgrade-notes) for the full list.
+See the [2.3.0 changelog](https://github.com/TykTechnologies/ai-studio/blob/v2.3.0/CHANGELOG-v2.3.0.md#upgrade-notes) for the full list.
 
 ### Upgrading from 2.1 to 2.2
 
