@@ -62,8 +62,13 @@ wrong one is the most common mistake on these paths.
   repository tracks, a log, a commit message, or a chat message. Refer to them by variable name.
 - Ask the user to supply licence values themselves. Do not read them out of another customer's
   environment or another deployment's `.env`.
-- The Postgres and Redis passwords, `TYK_GW_SECRET`, and `TYK_GW_NODESECRET` committed here are
-  development defaults. Flag them for any deployment that is not a local throwaway.
+- The Postgres and Redis passwords and `TYK_GW_NODESECRET` committed here are development
+  defaults. Flag them for any deployment that is not a local throwaway.
+- On the Docker, bare-metal, `helm-self-managed` and `helm-hybrid` paths, `TYK_GW_SECRET`
+  (`TYK_API_SECRET` on Helm) has no committed value. Generate it into the gitignored `.env` with
+  `tools/set-gateway-secret.sh`, which keeps an existing secret. From 5.17 the Gateway refuses to
+  start when it is empty or the old published value. `helm-oss` and `helm-mdcb` ship
+  `APISecret: CHANGEME`: replace it there too.
 
 ## Production Guidance
 

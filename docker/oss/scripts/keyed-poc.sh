@@ -10,7 +10,8 @@ cd "$(dirname "$0")/.."
 PORT="${GATEWAY_PORT:-$(grep -E '^GATEWAY_PORT=' .env 2>/dev/null | cut -d= -f2 || true)}"
 PORT="${PORT:-8080}"
 BASE="http://localhost:${PORT}"
-SECRET="$(grep -E '^TYK_GW_SECRET=' confs/tyk.env | cut -d= -f2 | cut -d' ' -f1)"
+SECRET="$(grep -E '^TYK_GW_SECRET=' .env 2>/dev/null | tail -n 1 | cut -d= -f2 | cut -d' ' -f1 || true)"
+[ -n "${SECRET}" ] || { echo "TYK_GW_SECRET is not set in .env; run ../../tools/set-gateway-secret.sh .env"; exit 1; }
 AUTH="x-tyk-authorization: ${SECRET}"
 
 for _ in $(seq 1 30); do

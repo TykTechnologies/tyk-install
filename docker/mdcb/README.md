@@ -57,6 +57,7 @@ Order matters. A data plane cannot complete its handshake until MDCB is serving.
 ```bash
 cd control-plane
 cp .env.example .env       # add TYK_LICENSE_KEY and TYK_MDCB_LICENSE
+../../../tools/set-gateway-secret.sh .env   # Gateway API secret, shared with the Dashboard
 docker compose up -d
 docker compose ps
 ```
@@ -115,6 +116,7 @@ This control plane runs no Developer Portal, so the script waits about a minute 
 ```bash
 cd ../data-plane
 cp .env.example .env
+../../../tools/set-gateway-secret.sh .env   # this data plane's own Gateway API secret
 # edit .env: set MDCB_CONNECTIONSTRING, MDCB_ORG_ID, MDCB_API_KEY and MDCB_GROUP_ID
 docker compose up -d
 ```

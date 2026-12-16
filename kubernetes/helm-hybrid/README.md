@@ -52,6 +52,9 @@ Copy the `.env.example` file and update with your values:
 ```bash
 cp .env.example .env
 
+# Generate the Gateway API secret (TYK_API_SECRET); an existing one is kept
+../../tools/set-gateway-secret.sh .env TYK_API_SECRET
+
 # Edit .env file with your MDCB credentials
 # Required for Data Plane:
 # For Tyk Cloud Hybrid create a Hybrid Data Plane in the Tyk Cloud Console: https://tyk.io/docs/tyk-cloud/environments-deployments/hybrid-gateways
@@ -88,7 +91,7 @@ kubectl create namespace tyk-dp
 # and set connectionStringSecretName (step 3b, Option B)
 kubectl create secret generic tyk-data-plane-conf \
   --namespace tyk-dp \
-  --from-literal=APISecret=$TYK_API_SECRET \
+  --from-literal=APISecret="${TYK_API_SECRET:?run ../../tools/set-gateway-secret.sh .env TYK_API_SECRET, then source .env}" \
   --from-literal=orgId=$TYK_ORG_ID \
   --from-literal=userApiKey=$TYK_API_KEY \
   --from-literal=groupID=$TYK_GROUP_ID
@@ -654,7 +657,7 @@ kubectl get secret tyk-operator-conf -n tyk-dp -o yaml
 # Update data plane API key
 kubectl create secret generic tyk-data-plane-conf \
   --namespace tyk-dp \
-  --from-literal=APISecret=$TYK_API_SECRET \
+  --from-literal=APISecret="${TYK_API_SECRET:?run ../../tools/set-gateway-secret.sh .env TYK_API_SECRET, then source .env}" \
   --from-literal=orgId=$TYK_ORG_ID \
   --from-literal=userApiKey=new-api-key \
   --from-literal=groupID=$TYK_GROUP_ID \

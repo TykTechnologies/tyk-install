@@ -15,7 +15,10 @@ DOC="${1:?usage: scripts/add-oas-api.sh <tyk-oas-document.json>}"
 # The pin lives in .env.example (copied to .env), so it is never repeated here.
 GATEWAY_VERSION="$(grep -hE '^GATEWAY_VERSION=' .env .env.example 2>/dev/null | head -n 1 | cut -d= -f2 || true)"
 [ -n "${GATEWAY_VERSION}" ] || { echo "GATEWAY_VERSION not found in .env or .env.example"; exit 1; }
-SECRET="$(grep -E '^TYK_GW_SECRET=' confs/tyk.env | cut -d= -f2 | cut -d' ' -f1)"
+SECRET="$(grep -E '^TYK_GW_SECRET=' .env 2>/dev/null | tail -n 1 | cut -d= -f2 | cut -d' ' -f1 || true)"
+[ -n "${SECRET}" ] || { echo "TYK_GW_SECRET is not set in .env; run ../../tools/set-gateway-secret.sh .env"; exit 1; }
+# Passed to docker run by name, so the value stays out of the process list.
+export TYK_GW_SECRET="${SECRET}"
 NAME="tyk-oas-import-$$"
 
 docker compose up -d tyk-redis >/dev/null
@@ -24,7 +27,7 @@ docker compose up -d tyk-redis >/dev/null
 docker run -d --rm --name "${NAME}" --network tyk-oss -p 127.0.0.1::8080 \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)/apps:/opt/tyk-gateway/apps" \
-  -e TYK_GW_SECRET="${SECRET}" -e TYK_GW_STORAGE_TYPE=redis -e TYK_GW_STORAGE_ADDRS=tyk-redis:6379 \
+  -e TYK_GW_SECRET -e TYK_GW_STORAGE_TYPE=redis -e TYK_GW_STORAGE_ADDRS=tyk-redis:6379 \
   -e TYK_GW_USEDBAPPCONFIGS=false -e TYK_GW_APPPATH=/opt/tyk-gateway/apps \
   -e TYK_GW_POLICIES_POLICYSOURCE=file -e TYK_GW_POLICIES_POLICYRECORDNAME=/opt/tyk-gateway/policies/policies.json \
   -e TYK_GW_ALLOWINSECURECONFIGS=true -e TYK_GW_LOGLEVEL=error \

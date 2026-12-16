@@ -46,7 +46,7 @@ applies to, and [`tools/profiles.py`](tools/profiles.py) reads it:
 ```text
 TYK_GW_LOGLEVEL=info # PROD: Set to "error" to reduce log volume
 # TYK_GW_MAXIDLECONNSPERHOST=10000 # PROD/PERFORMANCE: Set high value (>=10000)
-TYK_GW_SECRET=... # SECURITY: Change to a strong 32+ character string
+TYK_GW_NODESECRET=... # SECURITY: Change to a strong 32+ character string
 # Required for deploying on RedHat OpenShift
 ```
 

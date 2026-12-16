@@ -7,7 +7,7 @@ next to the setting it applies to:
 
     TYK_GW_LOGLEVEL=info # PROD: Set to "error" to reduce log volume
     # TYK_GW_MAXIDLECONNSPERHOST=10000 # PROD/PERFORMANCE: Set high value (>=10000)
-    TYK_GW_SECRET=352d... # SECURITY: Change to a strong 32+ character string
+    TYK_GW_NODESECRET=352d... # SECURITY: Change to a strong 32+ character string
 
     # -------------------------------------------------------------------------
     # Required for deploying on RedHat OpenShift

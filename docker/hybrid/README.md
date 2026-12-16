@@ -19,8 +19,9 @@
 ```bash
 cd docker/hybrid
 
-# Copy example env file
+# Copy example env file and generate the Gateway API secret
 cp .env.example .env
+../../tools/set-gateway-secret.sh .env
 
 # Edit .env file (optional - mainly for version pinning)
 ```
@@ -192,7 +193,7 @@ listens on 8080 or 6379.
 
 **Sensitive values in config files:**
 
-- **TYK_GW_SECRET** - Gateway API secret (`x-tyk-authorization`). Local to this data plane
+- **TYK_GW_SECRET** - Gateway API secret (`x-tyk-authorization`), set in `.env`. Local to this data plane
 - **TYK_GW_SLAVEOPTIONS_APIKEY** - Dashboard API key for MDCB auth
 - **TYK_PMP_PUMPS_HYBRID_META_APIKEY** - Same API key for pump
 

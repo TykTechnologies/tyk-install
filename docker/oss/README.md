@@ -38,6 +38,7 @@ python3 ../../tools/preflight.py --platform docker --target .
 
 ```bash
 cp .env.example .env      # no licence needed; .env is gitignored
+../../tools/set-gateway-secret.sh .env   # the Gateway API secret, generated once and kept
 docker compose up -d
 ```
 
@@ -76,7 +77,7 @@ scripts/keyed-poc.sh
 Or step by step:
 
 ```bash
-SECRET=$(grep ^TYK_GW_SECRET= confs/tyk.env | cut -d= -f2 | cut -d' ' -f1)
+SECRET=$(grep ^TYK_GW_SECRET= .env | cut -d= -f2 | cut -d' ' -f1)
 
 # the keyed API refuses a request without a key
 curl -s localhost:8080/httpbin-keyed/get                      # 401 {"error": "Authorization field missing"}
@@ -188,7 +189,8 @@ python3 ../../tools/profiles.py \
 
 Regardless of what the markers say, these ship as development defaults and must change:
 
-- `TYK_GW_SECRET` — this is the Gateway API credential. `openssl rand -hex 32`.
+- `TYK_GW_SECRET` is not a default: `tools/set-gateway-secret.sh` generates it into `.env`. It is
+  the Gateway API credential, so keep `.env` out of anything shared.
 - Redis has no password and is a single instance. It holds keys, quotas, and rate-limit counters;
   losing it logs every consumer out.
 - `TYK_GW_ALLOWINSECURECONFIGS=true`.
