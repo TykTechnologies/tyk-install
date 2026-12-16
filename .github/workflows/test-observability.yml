@@ -56,7 +56,7 @@ jobs:
       - name: Docker Compose overlays
         run: |
           for d in self-managed hybrid; do
-            (cd "docker/$d" && cp .env.example .env && \
+            (cd "docker/$d" && cp .env.example .env && ../../tools/set-gateway-secret.sh .env && \
               docker compose -f docker-compose.yml -f docker-compose.otel.yml config --quiet && echo "$d OK")
           done
 
@@ -134,6 +134,7 @@ jobs:
         run: |
           cd docker/self-managed
           cp .env.example .env
+          ../../tools/set-gateway-secret.sh .env
           sed -i "s|TYK_LICENSE_KEY=|TYK_LICENSE_KEY=${DASH_LICENSE}|" .env
           sed -i "s|TYK_PORTAL_LICENSE=|TYK_PORTAL_LICENSE=${DASH_LICENSE}|" .env
           docker compose -p tyk-otel -f docker-compose.yml -f docker-compose.otel.yml \

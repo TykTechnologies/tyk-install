@@ -15,6 +15,9 @@ cp ../self-managed/.env.example ../self-managed/.env   # set TYK_LICENSE_KEY and
 ./start.sh
 ```
 
+`start.sh` generates the Gateway API secret (`TYK_GW_SECRET`) into the same `.env` the first time,
+with `../../tools/set-gateway-secret.sh`, and keeps it on later runs.
+
 ## Credentials
 
 | Service | URL | Login |

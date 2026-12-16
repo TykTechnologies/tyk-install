@@ -7,6 +7,7 @@ Per-platform commands. Every path is relative to the repository root.
 ```bash
 cd docker/<target>
 cp .env.example .env          # then fill in licence values; .env is gitignored
+../../tools/set-gateway-secret.sh .env   # ../../../ from docker/mdcb/*; keeps an existing secret
 docker compose up -d
 docker compose ps
 docker compose logs -f tyk-gateway
@@ -168,3 +169,31 @@ helm upgrade tyk tyk-helm/<chart> -n tyk -f ... --version <chart-version>
 
 Re-run `verify_deployment.sh` after any upgrade. An upgrade that leaves components healthy but
 stops proxying is the failure mode worth catching.
+
+### Gateway API secret
+
+From 5.17, Tyk Gateway refuses to start when its secret (`TYK_GW_SECRET`, `secret` in `tyk.conf`)
+is empty or `352d20ee67be67f6340b4c0605b044b7`, the value Tyk's example configurations and earlier
+versions of this repository shipped. The configurations here no longer carry a value:
+`tools/set-gateway-secret.sh` generates one into `.env` (`TYK_API_SECRET` on Helm, and the
+`--env-file` on bare metal), and Compose, `install.sh` and the Helm steps stop until it is set.
+
+A deployment created with that old value needs a new secret before it moves to 5.17. The Gateway
+and the Dashboard encrypt stored certificates with this secret unless
+`security.private_certificate_encoding_secret` is set, so change it in two steps, or the
+certificates they hold can no longer be read:
+
+1. Set `security.private_certificate_encoding_secret` to the old value on the Gateway, the
+   Dashboard and MDCB, and restart them.
+
+   ```bash
+   TYK_GW_SECURITY_PRIVATECERTIFICATEENCODINGSECRET=352d20ee67be67f6340b4c0605b044b7   # Gateway
+   TYK_DB_SECURITY_PRIVATECERTIFICATEENCODINGSECRET=352d20ee67be67f6340b4c0605b044b7   # Dashboard
+   TYK_MDCB_SECURITY_PRIVATECERTIFICATEENCODINGSECRET=352d20ee67be67f6340b4c0605b044b7 # MDCB
+   ```
+
+2. Generate the new secret, which both the Gateway (`TYK_GW_SECRET`) and the Dashboard
+   (`TYK_DB_TYKAPI_SECRET`) read, and restart them.
+
+MCP OAuth broker grants and data plane RPC backups made with the old secret are not kept. See
+[Change the API Secret Safely](https://tyk.io/docs/deployment/default-secrets-reference#change-the-api-secret-safely).

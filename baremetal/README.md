@@ -101,6 +101,13 @@ table are the ones the `confs/` files set, chosen so every component can share o
   ([Telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
 
 Licences, which the configs read as `${VAR}`, come from `--env-file`. `install.sh` stops if one is missing.
+So does the Gateway API secret, `TYK_GW_SECRET`, which the gateway and dashboard both read. Generate
+it into the env file once, and use the same file on every host of one deployment:
+
+```bash
+sudo ../tools/set-gateway-secret.sh /root/tyk-licences.env   # keeps an existing secret
+```
+
 AI Studio also reads its secrets from there: `TYK_AI_SECRET_KEY` (`openssl rand -hex 32`; never
 change it after the first start), `MICROGATEWAY_ENCRYPTION_KEY` (`openssl rand -hex 16`, exactly 32
 characters), `CSRF_KEY` (`openssl rand -hex 32`) and `GRPC_AUTH_TOKEN` (`openssl rand -hex 16`),
@@ -118,7 +125,7 @@ Review the plan first. `--dry-run` changes nothing and works on any host, includ
 Then, on the Linux host:
 
 ```bash
-sudo ./install.sh --components gateway,dashboard,pump
+sudo ./install.sh --components gateway,dashboard,pump --env-file /root/tyk-licences.env
 ```
 
 The other components install the same way, alone or together:
@@ -318,8 +325,8 @@ python3 ../tools/profiles.py \
   audit confs/*.env --profile prod --profile performance --profile security
 ```
 
-Beyond the markers: `TYK_GW_SECRET` and `TYK_GW_NODESECRET` are inherited from the Docker configs
-as the same hardcoded development value and must be replaced (`openssl rand -hex 32`), the
+Beyond the markers: `TYK_GW_NODESECRET` is inherited from the Docker configs as a hardcoded
+development value and must be replaced (`openssl rand -hex 32`), the
 PostgreSQL connection string carries a committed development password, and a single Redis or
 PostgreSQL host is a data-loss risk rather than a tuning gap.
 

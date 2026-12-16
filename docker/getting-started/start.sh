@@ -1,6 +1,10 @@
 #!/bin/bash
 set -e
 
+# The Gateway will not start without its own API secret. Generate one into the
+# Self-Managed .env the first time; an existing secret is kept.
+../../tools/set-gateway-secret.sh ../self-managed/.env
+
 echo "🚀 Starting Tyk Self-Managed with Getting Started additions..."
 docker compose -p tyk-getting-started -f ../self-managed/docker-compose.yml -f docker-compose.yml up -d
 

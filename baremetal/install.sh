@@ -91,8 +91,9 @@ Usage: sudo ./install.sh [--components gateway,dashboard,pump] [options]
                 Applies to every component listed, so install components with
                 different version lines (AI Studio is 2.x) in separate runs.
   --env-file    File holding licence and secret variables (TYK_LICENSE_KEY,
-                TYK_AI_SECRET_KEY, ...). Values are never printed. Without this,
-                the environment is used.
+                TYK_GW_SECRET, TYK_AI_SECRET_KEY, ...). Values are never printed.
+                Without this, the environment is used. The gateway and dashboard
+                need TYK_GW_SECRET: ../tools/set-gateway-secret.sh <file> makes one.
   --os/--dist   Override the upstream distribution used for the package repo, e.g.
                 --os ubuntu --dist noble, or --os el --dist 9. Needed when your
                 release is newer than Tyk's published builds (packagecloud returns
@@ -214,6 +215,28 @@ for c in "${SELECTED[@]}"; do
     log "  add it to --env-file or export it; get one at https://tyk.io/sign-up/"
   fi
 done
+
+# The gateway reads TYK_GW_SECRET and the dashboard uses the same value as its
+# tyk_api_config.secret. From 5.17 the Gateway refuses to start when it is empty or
+# the value Tyk's example configurations used to publish, and earlier releases
+# accept both with the Gateway API open, so stop here before any package is installed.
+if printf '%s\n' "${SELECTED[@]}" | grep -qxE 'gateway|dashboard'; then
+  gw_secret="${TYK_GW_SECRET:-}"
+  if [[ -z "${gw_secret//[[:space:]]/}" ]]; then
+    msg="TYK_GW_SECRET: MISSING - the gateway and dashboard need the Gateway API secret"
+  elif [[ "$gw_secret" == 352d20ee67be67f6340b4c0605b044b7 ]]; then
+    msg="TYK_GW_SECRET: the published example value - the Gateway refuses to start with it"
+  else
+    msg=
+    log "TYK_GW_SECRET: set (value not shown)"
+  fi
+  if [[ -n "$msg" ]]; then
+    log "$msg"
+    log "  generate one into your env file: ${SCRIPT_DIR%/baremetal}/tools/set-gateway-secret.sh <env-file>"
+    log "  then pass --env-file <env-file>; a gateway and its dashboard need the same value"
+    [[ "$DRY_RUN" == true ]] || exit 1
+  fi
+fi
 
 # ---------------------------------------------------------------- repositories
 step "Package repositories"

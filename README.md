@@ -34,7 +34,7 @@ Required licenses depend on deployment type:
 
 ```bash
 git clone https://github.com/TykTechnologies/tyk-install && cd tyk-install/docker/oss
-cp .env.example .env && docker compose up -d
+cp .env.example .env && ../../tools/set-gateway-secret.sh .env && docker compose up -d
 until curl -sf localhost:8080/hello >/dev/null; do sleep 2; done
 curl -s localhost:8080/httpbin/get    # proxied through Tyk to a local upstream
 ../../tools/verify_deployment.sh --edition oss --route /httpbin/get
@@ -49,7 +49,7 @@ The fastest way to try Tyk Self-Managed is the Getting Started deployment. It st
 ```bash
 git clone https://github.com/TykTechnologies/tyk-install
 cd tyk-install/docker/self-managed
-cp .env.example .env   # set TYK_LICENSE_KEY and TYK_PORTAL_LICENSE
+cp .env.example .env   # set TYK_LICENSE_KEY and TYK_PORTAL_LICENSE; start.sh generates TYK_GW_SECRET
 cd ../getting-started
 ./start.sh
 ../../tools/verify_deployment.sh --edition self-managed

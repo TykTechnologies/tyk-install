@@ -16,8 +16,9 @@
 ```bash
 cd docker/self-managed
 
-# Copy example env file and add your license keys
+# Copy example env file, generate the Gateway API secret and add your license keys
 cp .env.example .env
+../../tools/set-gateway-secret.sh .env
 
 # Edit .env file with your license keys
 # Required: TYK_LICENSE_KEY, TYK_PORTAL_LICENSE
@@ -148,7 +149,7 @@ curl http://localhost:8080/httpbin/get -H "Authorization: <your-api-key>"
 
 **Service secrets in config files (MUST BE SET):**
 
-- **TYK_GW_SECRET** - Gateway API secret (must match Dashboard)
+- **TYK_GW_SECRET** - Gateway API secret, set in `.env` (see step 1). The Dashboard reads the same value
 - **TYK_GW_NODESECRET** - Node secret for Gateway-Dashboard sync
 - **TYK_DB_ADMINSECRET** - Dashboard admin API authentication
 - **PORTAL_API_SECRET** - Portal API secret

@@ -52,6 +52,9 @@ Copy the `.env.example` file and update with your values:
 ```bash
 cp .env.example .env
 
+# Generate the Gateway API secret (TYK_API_SECRET); an existing one is kept
+../../tools/set-gateway-secret.sh .env TYK_API_SECRET
+
 # Edit .env file with your license key
 # Required: TYK_LICENSE_KEY
 ```
@@ -73,7 +76,7 @@ kubectl create namespace tyk
 # Create secret
 kubectl create secret generic tyk-conf \
   --namespace tyk \
-  --from-literal=APISecret=$TYK_API_SECRET \
+  --from-literal=APISecret="${TYK_API_SECRET:?run ../../tools/set-gateway-secret.sh .env TYK_API_SECRET, then source .env}" \
   --from-literal=AdminSecret=$TYK_ADMIN_SECRET \
   --from-literal=DashLicense=$TYK_LICENSE_KEY \
   --from-literal=OperatorLicense=$TYK_OPERATOR_LICENSE \
@@ -918,7 +921,7 @@ kubectl get secret tyk-conf -n tyk -o jsonpath='{.data.DashLicense}' | base64 -d
 # Update license key (must include ALL secret keys)
 kubectl create secret generic tyk-conf \
   --namespace tyk \
-  --from-literal=APISecret=$TYK_API_SECRET \
+  --from-literal=APISecret="${TYK_API_SECRET:?run ../../tools/set-gateway-secret.sh .env TYK_API_SECRET, then source .env}" \
   --from-literal=AdminSecret=$TYK_ADMIN_SECRET \
   --from-literal=DashLicense=new-license-key \
   --from-literal=OperatorLicense=$TYK_OPERATOR_LICENSE \

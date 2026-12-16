@@ -23,6 +23,7 @@ jobs:
       - name: Start the stack
         run: |
           cp .env.example .env
+          ../../tools/set-gateway-secret.sh .env
           docker compose up -d
           for i in $(seq 1 30); do
             curl -sf http://localhost:8080/hello > /dev/null && break
