@@ -59,7 +59,7 @@ tyk-gateway:
   gateway:
     image:
       repository: tykio/tyk-gateway-ee
-      tag: v5.16.3
+      tag: v5.17.0
       pullPolicy: IfNotPresent
 
     # Internal hostname identifier
@@ -232,7 +232,7 @@ tyk-pump:
   pump:
     image:
       repository: tykio/tyk-pump-docker-pub
-      tag: v1.18.0
+      tag: v1.19.0
       pullPolicy: IfNotPresent
 
     replicaCount: 1
