@@ -72,7 +72,7 @@ tyk-mdcb:
     # unpinned chart can change version on `helm repo update`.
     image:
       repository: tykio/tyk-mdcb-docker
-      tag: v2.14.0
+      tag: v2.15.0
 
     # SECURITY: Supply via global.secrets.useSecretName (key MDCBLicense) rather than here
     license: ""
@@ -115,7 +115,7 @@ tyk-dashboard:
     # unpinned chart can change version on `helm repo update`.
     image:
       repository: tykio/tyk-dashboard
-      tag: v5.16.3
+      tag: v5.17.0
 
     replicaCount: 1 # PROD: Two or more. The Dashboard serves operators, not request traffic, so it does not scale with RPS.
     resources: {}
@@ -144,7 +144,7 @@ tyk-gateway:
     # unpinned chart can change version on `helm repo update`.
     image:
       repository: tykio/tyk-gateway-ee
-      tag: v5.16.3
+      tag: v5.17.0
 
     replicaCount: 1 # PROD: Two or more behind a load balancer; gateways are stateless
     resources: {}
@@ -183,7 +183,7 @@ tyk-pump:
     # unpinned chart can change version on `helm repo update`.
     image:
       repository: tykio/tyk-pump-docker-pub
-      tag: v1.18.0
+      tag: v1.19.0
 
     replicaCount: 1
     resources: {}

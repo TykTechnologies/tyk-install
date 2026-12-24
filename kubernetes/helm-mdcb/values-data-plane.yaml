@@ -84,7 +84,7 @@ tyk-gateway:
     # unpinned chart can change version on `helm repo update`.
     image:
       repository: tykio/tyk-gateway-ee
-      tag: v5.16.3
+      tag: v5.17.0
 
     # PROD: Two or more behind a load balancer. This is the component that
     # carries request traffic, and the only one that scales with RPS.
@@ -133,7 +133,7 @@ tyk-pump:
     # unpinned chart can change version on `helm repo update`.
     image:
       repository: tykio/tyk-pump-docker-pub
-      tag: v1.18.0
+      tag: v1.19.0
 
     replicaCount: 1
     resources: {}
